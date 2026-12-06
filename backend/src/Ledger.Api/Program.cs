@@ -1,4 +1,6 @@
+using Ledger.Api.Common;
 using Ledger.Api.Data;
+using Ledger.Api.Features.Setup;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,6 +11,20 @@ builder.Services.AddDbContext<LedgerDbContext>(o =>
 
 // Configuration comes from appsettings.json, then environment variables
 // (e.g. ConnectionStrings__Postgres, ConnectionStrings__Redis, Cors__Origins).
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
+{
+    // Framework-generated 400s (e.g. 12.5 sent where a whole number is required) carry
+    // technical text. Replace it with something a cashier can act on.
+    if (ctx.ProblemDetails is Microsoft.AspNetCore.Http.HttpValidationProblemDetails vp)
+    {
+        vp.Type = null;
+        vp.Title = "Bad request";
+        vp.Detail = "Some values are not valid. Amounts and fees must be whole numbers, and all required fields must be filled in.";
+        vp.Errors.Clear();
+        ctx.ProblemDetails.Extensions.Remove("traceId");
+    }
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -18,10 +34,12 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors();
 
+app.MapSetupEndpoints();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
