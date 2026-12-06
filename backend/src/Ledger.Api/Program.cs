@@ -27,6 +27,8 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
 });
 builder.Services.AddSingleton<IReadCache, RedisReadCache>();
 builder.Services.AddScoped<PaymentService>();
+builder.Services.AddScoped<EnrollmentService>();
+builder.Services.AddScoped<DemoDataSeeder>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
 {
@@ -64,6 +66,13 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
 {
     await DatabaseMigrator.MigrateAsync(app.Services);
+}
+
+// Fills an empty database with realistic demo data so every screen has something to show.
+// Turn off with Seed__DemoData=false.
+if (app.Configuration.GetValue("Seed:DemoData", true))
+{
+    await DemoDataSeeder.SeedIfEmptyAsync(app.Services);
 }
 
 app.Run();

@@ -32,20 +32,21 @@ npm run dev
 ```
 
 The database schema is created automatically on first start (migrations run under a Postgres
-advisory lock, so several instances can start together). Then open the UI, go to **Setup**,
-create a branch and a program with courses, pick your branch in the top-right dropdown and
-**Enroll** a student.
+advisory lock, so several instances can start together), and demo data is loaded (see below). Open the UI, pick a
+branch in the top-right dropdown, and look around. To try the setup flow yourself, use **Setup** to create a branch
+and a program with courses, then **Enroll** a student.
 
-### Demo data (optional)
+### Demo data (loaded automatically)
 
-```bash
-node scripts/seed-demo.mjs        # backend must be running; skips if branches already exist
-```
-
-Loads 4 branches (one empty), 4 programs (including a 7-course one and a free one), and ~40 students covering the
-interesting cases: fully paid, partially paid, unpaid, 100% scholarship, fractional discount (33.33%), a very long
+On first start, when the database is empty, the backend loads demo data so every screen has something to show:
+4 branches (one with no students), 4 programs (including a 7-course one and a free one), and ~40 students covering
+the interesting cases: fully paid, partially paid, unpaid, 100% scholarship, fractional discount (33.33%), a very long
 name, payments taken at another branch's counter, payments back-dated over several days, and older payments reversed
-today (so the daily report shows reversals on a different day than the original payment).
+today (so the daily report shows reversals on a different day than the original payment). Dates are relative to
+today in Bangladesh time. It runs through the same services as the API, so it exercises the real rules.
+
+It only ever runs against an empty database. To start with no data, set `Seed__DemoData=false`; to reload, drop the
+database (or `docker compose down -v`) and start again.
 
 ### Configuration (environment variables)
 
@@ -55,6 +56,7 @@ today (so the daily report shows reversals on a different day than the original 
 | `ConnectionStrings__Redis` | `localhost:6379` | Redis |
 | `Cors__Origins__0` | `http://localhost:5173` | Allowed frontend origin(s) |
 | `Database__MigrateOnStartup` | `true` | Set `false` to run migrations as a separate step |
+| `Seed__DemoData` | `true` | Load demo data when the database is empty; `false` to start empty |
 | `ASPNETCORE_URLS` / `Urls` | `http://0.0.0.0:8080` | Listen address |
 | `VITE_API_URL` (frontend) | `http://localhost:8080` | Backend URL used by the UI |
 

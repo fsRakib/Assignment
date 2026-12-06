@@ -52,6 +52,7 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Postgres", _connectionString);
+        builder.UseSetting("Seed:DemoData", "false");   // tests create their own data
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<TimeProvider>();
