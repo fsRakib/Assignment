@@ -32,11 +32,11 @@ public class FeeCalculatorTests
     private static decimal D(string s) => decimal.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
 
     [Theory]
-    [InlineData("12.5", 22000, 2750)]
-    [InlineData("10", 875, 88)]
-    [InlineData("33.33", 333, 111)]
-    [InlineData("0", 5000, 0)]
-    [InlineData("100", 3333, 3333)]
+    [InlineData("12.5", 22000)]
+    [InlineData("10", 875)]
+    [InlineData("33.33", 333)]
+    [InlineData("0", 5000)]
+    [InlineData("100", 3333)]
     public void Course_discounts_always_add_up_to_the_total_discount(string percent, long fee1)
     {
         var pct = D(percent);

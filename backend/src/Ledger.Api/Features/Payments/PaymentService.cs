@@ -4,6 +4,7 @@ using Ledger.Api.Data;
 using Ledger.Api.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 
 namespace Ledger.Api.Features.Payments;
 
@@ -78,7 +79,16 @@ public class PaymentService(LedgerDbContext db, TimeProvider clock, ILogger<Paym
             IdempotencyKey = string.IsNullOrEmpty(idempotencyKey) ? null : idempotencyKey,
         };
         db.Payments.Add(payment);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException e) when (!string.IsNullOrEmpty(idempotencyKey) && IsIdempotencyKeyViolation(e))
+        {
+            // Another request, for a different student (so holding a different lock), won the same key
+            // between our check above and this insert. The transaction rolls back, receipt counter included.
+            throw ApiException.Conflict("This request key was already used for a different payment.", ErrorCodes.IdempotencyKeyReused);
+        }
         await tx.CommitAsync(ct);   // counter + payment commit together, or neither does
 
         logger.LogInformation("Payment accepted: receipt {Receipt} amount {Amount} student {StudentId} branch {BranchId} receivedAt {ReceivedAt:o}",
@@ -93,6 +103,8 @@ public class PaymentService(LedgerDbContext db, TimeProvider clock, ILogger<Paym
         var reason = v.RequireText(req.Reason, "Reason", 500);
         v.ThrowIfInvalid();
 
+        // Read outside the transaction on purpose: a payment never changes after it is created, so the
+        // student and branch ids cannot go stale. Everything that can change is re-checked under the lock below.
         var payment = await db.Payments.AsNoTracking().FirstOrDefaultAsync(p => p.Id == paymentId, ct)
             ?? throw ApiException.NotFound("Payment not found.", ErrorCodes.PaymentNotFound);
 
@@ -143,9 +155,13 @@ public class PaymentService(LedgerDbContext db, TimeProvider clock, ILogger<Paym
         return (reader.GetInt32(0), reader.GetInt64(1));
     }
 
-    private Task<long> PaidAsync(Guid studentId, CancellationToken ct) =>
-        db.Payments.Where(p => p.StudentId == studentId && p.Reversal == null)
-            .SumAsync(p => (long?)p.Amount, ct).ContinueWith(t => t.Result ?? 0L, ct);
+    private async Task<long> PaidAsync(Guid studentId, CancellationToken ct) =>
+        await db.Payments.Where(p => p.StudentId == studentId && p.Reversal == null)
+            .SumAsync(p => (long?)p.Amount, ct) ?? 0L;
+
+    private static bool IsIdempotencyKeyViolation(DbUpdateException e) =>
+        e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: { } name }
+        && name.Contains("IdempotencyKey", StringComparison.Ordinal);
 
     private async Task<ReceiptDto> ToReceiptAsync(Payment p, long payable, CancellationToken ct, long? paid = null)
     {
