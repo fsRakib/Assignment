@@ -5,7 +5,7 @@ namespace Ledger.Tests.Integration;
 [Collection(ApiCollection.Name)]
 public class ReversalTests(ApiFixture fx)
 {
-    private readonly TestApi api = new(fx.CreateClient());
+    private readonly ApiTestHelper api = new(fx.CreateClient());
 
     [Fact]
     public async Task Reversal_restores_the_due_and_keeps_the_payment_visible()
@@ -35,7 +35,7 @@ public class ReversalTests(ApiFixture fx)
         var again = await api.Reverse(p.Id);
 
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
-        Assert.Equal("already_reversed", await TestApi.Code(again));
+        Assert.Equal("already_reversed", await ApiTestHelper.Code(again));
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class ReversalTests(ApiFixture fx)
     {
         var res = await api.Reverse(Guid.NewGuid());
         Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
-        Assert.Equal("payment_not_found", await TestApi.Code(res));
+        Assert.Equal("payment_not_found", await ApiTestHelper.Code(res));
     }
 
     [Fact]
