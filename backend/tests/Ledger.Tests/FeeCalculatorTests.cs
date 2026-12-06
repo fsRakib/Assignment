@@ -37,7 +37,7 @@ public class FeeCalculatorTests
     [InlineData("33.33", 333, 111)]
     [InlineData("0", 5000, 0)]
     [InlineData("100", 3333, 3333)]
-    public void Course_discounts_always_add_up_to_the_total_discount(string percent, long fee1, long ignored)
+    public void Course_discounts_always_add_up_to_the_total_discount(string percent, long fee1)
     {
         var pct = D(percent);
         long[][] feeSets = [[fee1], [fee1, 1, 1], [fee1, 7001, 333], [1, 1, 1, 1, 1], [999, 999, 999]];
