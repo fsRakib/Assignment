@@ -106,10 +106,34 @@ already has data. In production this would be off (`Seed__DemoData=false`) or re
 - **Pagination** and server-side search limits on `/students`; indexes already cover name/mobile.
 - **Receipts at scale:** if one branch ever needed more than a few hundred payments per second, give each counter
   its own sequence row (per till) with a distinct prefix digit, or batch-allocate ranges, accepting the audit trade-offs.
-- **Operations:** run migrations as a separate release step (`Database__MigrateOnStartup=false`), health/readiness
-  probes that check PostgreSQL, structured logs and metrics (payment latency, 422/409 rates, lock waits), connection
-  pool tuning, backups with point-in-time recovery, TLS, rate limiting, a container image and CI running the test suite.
+- **Operations:** run migrations as a separate release step (`Database__MigrateOnStartup=false`), structured logs and
+  metrics (payment latency, 422/409 rates, lock waits), connection pool tuning, backups with point-in-time recovery,
+  TLS, rate limiting. (Already in place: `/health/live` and `/health/ready`, Dockerfiles with the runtime pinned to
+  .NET 8, and CI running both test suites.)
 - **Reporting** on a read replica if reports get heavy; a materialised daily summary table if branches grow large.
+
+## Known limits
+
+Things I know about and chose not to build, with the fix if they ever matter:
+
+- **Branch throughput.** Every payment in a branch takes that branch's counter row for a moment, so a branch is capped
+  (load test: ~135 req/s with a visible latency tail). Moving the counter to its own narrow table would stop it
+  sharing a row with branch data; per-till sequences would lift the cap but change the audit story.
+- **Idempotency.** A key is remembered forever and only covers payments. `POST /students` has none, so a retried
+  enrollment creates a second student (mobile numbers are deliberately not unique); the UI blocks double clicks.
+  Reusing one key for two different students is refused with `idempotency_key_reused`, even when the two requests race.
+- **Student list.** `GET /students` is not paginated (the brief asks for the full list) and sums payments per row.
+  At tens of thousands of students: keyset pagination, an index on `Payments(StudentId) INCLUDE (Amount)`, and a
+  `pg_trgm` index for the name search.
+- **Reports** read the live tables on the primary. They take no locks, so they never block payments, but they do use I/O.
+  The branch due report groups in SQL (one row per program), not in memory.
+- **Cache.** A reader that misses the cache can store an old value just after a writer invalidates it, so reference data
+  may be stale for up to the 5-minute TTL. Money paths never read the cache.
+- **Branch codes** come from a database sequence, so a failed branch creation can skip a code (only 999 exist). This does
+  not affect receipt numbers, which are per-branch counters.
+- **Swagger** is always on because the reviewers use it; production would gate it behind configuration.
+- **`RollForward=Major`** lets `dotnet run` work on a machine that only has a newer runtime. The container image is pinned
+  to the .NET 8 runtime, so deployed behaviour does not drift.
 
 ## Testing note
 
