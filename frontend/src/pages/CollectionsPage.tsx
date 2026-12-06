@@ -40,22 +40,22 @@ export default function CollectionsPage() {
           <div className="stats">
             <div className="stat"><b>{taka(d.paymentsTotal)}</b><span>Collected ({d.paymentCount} payments)</span></div>
             <div className="stat"><b>{taka(d.reversalsTotal)}</b><span>Reversed on this day ({d.reversalCount})</span></div>
-            <div className="stat good"><b>{taka(d.netCollection)}</b><span>Net cash to match</span></div>
+            <div className={`stat ${d.netCollection < 0 ? 'bad' : 'good'}`}><b>{taka(d.netCollection)}</b><span>Net cash to match</span></div>
           </div>
 
           <section className="card">
             <h2>Payments received</h2>
             {d.payments.length === 0 ? <Empty>No payments received on this day.</Empty> : (
               <div className="table-wrap">
-                <table>
+                <table className="stack">
                   <thead><tr><th>Receipt</th><th>Student</th><th>Received</th><th className="num">Amount</th></tr></thead>
                   <tbody>
                     {d.payments.map(p => (
                       <tr key={p.paymentId}>
                         <td>{p.receiptNumber}</td>
-                        <td><Link to={`/students/${p.studentId}`}>{p.studentName}</Link></td>
-                        <td>{dhakaDateTime(p.receivedAt)}</td>
-                        <td className="num">{taka(p.amount)}</td>
+                        <td data-label="Student"><Link to={`/students/${p.studentId}`}>{p.studentName}</Link></td>
+                        <td data-label="Received">{dhakaDateTime(p.receivedAt)}</td>
+                        <td data-label="Amount" className="num">{taka(p.amount)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -69,16 +69,16 @@ export default function CollectionsPage() {
             <p className="muted" style={{ marginTop: '-.5rem' }}>Counted on the day they were reversed, even if the payment was received earlier.</p>
             {d.reversals.length === 0 ? <Empty>No reversals on this day.</Empty> : (
               <div className="table-wrap">
-                <table>
+                <table className="stack">
                   <thead><tr><th>Receipt</th><th>Student</th><th>Reason</th><th>Reversed</th><th className="num">Amount</th></tr></thead>
                   <tbody>
                     {d.reversals.map(r => (
                       <tr key={r.reversalId}>
                         <td>{r.receiptNumber}</td>
-                        <td><Link to={`/students/${r.studentId}`}>{r.studentName}</Link></td>
-                        <td>{r.reason}</td>
-                        <td>{dhakaDateTime(r.reversedAt)}</td>
-                        <td className="num">−{taka(r.amount)}</td>
+                        <td data-label="Student"><Link to={`/students/${r.studentId}`}>{r.studentName}</Link></td>
+                        <td data-label="Reason">{r.reason}</td>
+                        <td data-label="Reversed">{dhakaDateTime(r.reversedAt)}</td>
+                        <td data-label="Amount" className="num">−{taka(r.amount)}</td>
                       </tr>
                     ))}
                   </tbody>

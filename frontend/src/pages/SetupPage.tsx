@@ -60,11 +60,11 @@ function BranchesCard() {
       {branches.length === 0 ? (
         <Empty>No branches yet. Create the first one above.</Empty>
       ) : (
-        <table style={{ marginTop: '1.25rem' }}>
+        <table className="stack" style={{ marginTop: '1.25rem' }}>
           <thead><tr><th>Branch</th><th>Receipt prefix</th></tr></thead>
           <tbody>
             {branches.map(b => (
-              <tr key={b.id}><td>{b.name}</td><td>{String(b.code).padStart(3, '0')}</td></tr>
+              <tr key={b.id}><td>{b.name}</td><td data-label="Receipt prefix">{String(b.code).padStart(3, '0')}</td></tr>
             ))}
           </tbody>
         </table>
@@ -160,7 +160,7 @@ function ProgramBlock({ program }: { program: Program }) {
   return (
     <div style={{ marginBottom: '1.5rem' }}>
       <h2 style={{ marginBottom: '.25rem' }}>{program.name}</h2>
-      <table>
+      <table className="stack">
         <thead><tr><th>Course</th><th className="num">Current fee</th><th style={{ width: 300 }}>Change fee</th></tr></thead>
         <tbody>{program.courses.map(c => <CourseFeeRow key={c.id} course={c} />)}</tbody>
       </table>
