@@ -38,7 +38,7 @@ export default function CollectionsPage() {
           <p className="muted" style={{ margin: '0 0 .75rem' }}>{d.branchName} · {plainDate(d.date)}</p>
           <div className="stats">
             <div className="stat"><b>{taka(d.paymentsTotal)}</b><span>Collected ({d.paymentCount} payments)</span></div>
-            <div className="stat"><b>{taka(d.reversalsTotal)}</b><span>Reversed today ({d.reversalCount})</span></div>
+            <div className="stat"><b>{taka(d.reversalsTotal)}</b><span>Reversed on this day ({d.reversalCount})</span></div>
             <div className="stat good"><b>{taka(d.netCollection)}</b><span>Net cash to match</span></div>
           </div>
 
