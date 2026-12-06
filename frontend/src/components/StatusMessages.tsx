@@ -20,12 +20,3 @@ export function Loading({ label = 'Loading…' }: { label?: string }) {
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="empty">{children}</p>
 }
-
-export function PageHead({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
-  return (
-    <div className="page-head">
-      <h1>{title}</h1>
-      {subtitle && <p>{subtitle}</p>}
-    </div>
-  )
-}

@@ -4,7 +4,7 @@ using Ledger.Api.Domain;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace Ledger.Api.Features.Setup;
+namespace Ledger.Api.Features.Catalog;
 
 /// <summary>Branches, programs and course fees. Owns validation, persistence and cache invalidation.</summary>
 public class CatalogService(LedgerDbContext db, IReadCache cache, TimeProvider clock)

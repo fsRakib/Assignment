@@ -1,8 +1,8 @@
-namespace Ledger.Api.Features.Setup;
+namespace Ledger.Api.Features.Catalog;
 
-public static class SetupEndpoints
+public static class CatalogEndpoints
 {
-    public static void MapSetupEndpoints(this IEndpointRouteBuilder app)
+    public static void MapCatalogEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/branches", async (CreateBranchRequest req, CatalogService catalog, CancellationToken ct) =>
         {
