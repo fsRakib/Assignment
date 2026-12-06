@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 
 namespace Ledger.Tests.Integration;
 
@@ -32,7 +33,9 @@ public class PaymentTests(ApiFixture fx)
         var res = await api.Pay(s.Id, branch.Id, 101);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, res.StatusCode);
-        Assert.Contains("due", await TestApi.Detail(res));
+        var problem = await res.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();   // a response body can be read once
+        Assert.Contains("due", problem.GetProperty("detail").GetString());
+        Assert.Equal("due_exceeded", problem.GetProperty("code").GetString());
         Assert.Equal(100, (await api.Account(s.Id)).Due);
     }
 
@@ -55,6 +58,20 @@ public class PaymentTests(ApiFixture fx)
         var res = await api.Pay(s.Id, branch.Id, 100, receivedAt: "2026-12-11T00:00:00+06:00"); // clock is 2026-12-10
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, res.StatusCode);
+        Assert.Equal("future_received_at", await TestApi.Code(res));
+    }
+
+    [Fact]
+    public async Task Paying_a_student_with_nothing_due_is_refused_with_its_own_code()
+    {
+        var branch = await api.CreateBranch();
+        var s = await api.Enroll(branch.Id, await api.CreateProgram(500));
+        await api.PayOk(s.Id, branch.Id, 500);
+
+        var res = await api.Pay(s.Id, branch.Id, 1);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, res.StatusCode);
+        Assert.Equal("nothing_due", await TestApi.Code(res));
     }
 
     [Fact]
