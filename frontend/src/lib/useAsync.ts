@@ -15,10 +15,12 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: unkno
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
   const fnRef = useRef(fn)
-  fnRef.current = fn
+  useEffect(() => { fnRef.current = fn })   // always call the latest closure, without re-running on every render
 
   useEffect(() => {
     const ctrl = new AbortController()
+    // Showing the spinner when the inputs change is exactly what this effect is for.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true)
     fnRef.current(ctrl.signal)
       .then(result => { if (!ctrl.signal.aborted) { setData(result); setError(null) } })

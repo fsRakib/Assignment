@@ -6,6 +6,7 @@ describe('taka', () => {
     expect(taka(0)).toBe('৳0')
     expect(taka(999)).toBe('৳999')
     expect(taka(1234567)).toBe('৳12,34,567')
+    expect(taka(-200)).toBe('−৳200')
   })
 })
 
