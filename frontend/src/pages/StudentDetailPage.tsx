@@ -5,7 +5,7 @@ import { errorMessage } from '../api/client'
 import type { Payment, Receipt, StudentAccount } from '../api/types'
 import { useBranch } from '../BranchContext'
 import AccountSummary from '../components/AccountSummary'
-import { ErrorBanner, Loading, SuccessBanner } from '../components/feedback'
+import { ErrorBanner, Loading, PageHead, SuccessBanner } from '../components/feedback'
 import { dhakaDateTime, nowDhakaInput, parseWholeTaka, taka } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
@@ -22,11 +22,8 @@ export default function StudentDetailPage() {
 
   return (
     <>
-      <p><Link to="/students">← All students</Link></p>
-      <h1>{s.name}</h1>
-      <p className="muted" style={{ marginTop: '-.6rem' }}>
-        {s.mobile} · {s.programName} · enrolled at {s.branchName} on {dhakaDateTime(s.enrolledAt)}
-      </p>
+      <Link to="/students" className="back">← Students</Link>
+      <PageHead title={s.name} subtitle={`${s.mobile} · ${s.programName} · enrolled at ${s.branchName}, ${dhakaDateTime(s.enrolledAt)}`} />
       {account.error && <ErrorBanner message={account.error} onRetry={account.reload} />}
 
       <div className="stats">
@@ -34,7 +31,7 @@ export default function StudentDetailPage() {
         <div className="stat"><b>{taka(s.totalDiscount)}</b><span>Discount ({s.discountPercent}%)</span></div>
         <div className="stat"><b>{taka(s.totalPayable)}</b><span>Payable</span></div>
         <div className="stat"><b>{taka(s.totalPaid)}</b><span>Total paid</span></div>
-        <div className="stat"><b style={{ color: s.due > 0 ? 'var(--danger)' : 'var(--ok)' }}>{taka(s.due)}</b><span>Due</span></div>
+        <div className={s.due > 0 ? 'stat bad' : 'stat good'}><b>{taka(s.due)}</b><span>Due</span></div>
       </div>
 
       <section className="card"><h2>Fees</h2><AccountSummary account={s} /></section>
@@ -115,17 +112,17 @@ function TakePayment({ account, receipt, onPaid }: {
       ) : (
         <form onSubmit={submit}>
           <div className="grid">
-            <label className="field"><span>Amount (৳) <span className="hint">due {taka(account.due)}</span></span>
-              <div className="row" style={{ flexWrap: 'nowrap' }}>
+            <label className="field"><span>Amount <span className="hint">due {taka(account.due)}</span></span>
+              <div className="row" style={{ flexWrap: 'nowrap', gap: '.5rem' }}>
                 <input value={amount} inputMode="numeric" autoComplete="off" style={{ flex: 1, minWidth: 0 }}
                   onChange={e => { setAmount(e.target.value); newKey() }} />
                 <button type="button" className="btn btn-small"
                   onClick={() => { setAmount(String(account.due)); newKey() }}>Full due</button>
               </div></label>
-            <label className="field"><span>Time received <span className="hint">Bangladesh time · empty = now</span></span>
+            <label className="field"><span>Time received <span className="hint">Bangladesh time, empty = now</span></span>
               <input type="datetime-local" value={receivedAt} max={nowDhakaInput()}
                 onChange={e => { setReceivedAt(e.target.value); newKey() }} /></label>
-            <div className="field"><span>Counter</span><div style={{ padding: '.5rem 0' }}>{selected?.name ?? '—'}</div></div>
+            <div className="field"><span>Counter</span><div className="static">{selected?.name ?? '—'}</div></div>
           </div>
           <div style={{ marginTop: '1rem' }}>
             <button className="btn btn-primary" disabled={busy || !selected}>{busy ? 'Saving…' : 'Take payment'}</button>
@@ -148,7 +145,7 @@ function PaymentHistory({ account, reversedNotice, onReversed }: {
       {account.payments.length === 0 ? (
         <p className="empty">No payments yet.</p>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
+        <div className="table-wrap">
           <table>
             <thead>
               <tr><th>Receipt</th><th className="num">Amount</th><th>Received</th><th>Branch</th><th>Status</th><th /></tr>
@@ -164,9 +161,9 @@ function PaymentHistory({ account, reversedNotice, onReversed }: {
                     {p.reversal ? (
                       <>
                         <span className="badge badge-rev">Reversed</span>
-                        <div className="muted">{p.reversal.reason} · {dhakaDateTime(p.reversal.reversedAt)}</div>
+                        <div className="sub">{p.reversal.reason} · {dhakaDateTime(p.reversal.reversedAt)}</div>
                       </>
-                    ) : <span className="badge badge-paid">Counted</span>}
+                    ) : <span className="badge badge-paid">Paid</span>}
                   </td>
                   <td>
                     <button className="btn btn-small btn-danger" disabled={!!p.reversal} onClick={() => setTarget(p)}>Reverse</button>

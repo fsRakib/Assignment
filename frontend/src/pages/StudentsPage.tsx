@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/endpoints'
-import { Empty, ErrorBanner, Loading } from '../components/feedback'
+import { Empty, ErrorBanner, Loading, PageHead } from '../components/feedback'
 import { taka } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
@@ -19,10 +19,10 @@ export default function StudentsPage() {
 
   return (
     <>
-      <h1>Students</h1>
+      <PageHead title="Students" subtitle="Everyone enrolled, with what they owe." />
       <section className="card">
-        <label className="field" style={{ maxWidth: 420, marginBottom: '1rem' }}>
-          <span>Search by name or mobile</span>
+        <label className="field" style={{ maxWidth: 380, marginBottom: '1rem' }}>
+          <span>Search</span>
           <input type="search" value={text} onChange={e => setText(e.target.value)} placeholder="e.g. Rahim or 01711" />
         </label>
 
@@ -32,7 +32,7 @@ export default function StudentsPage() {
           <Empty>{search ? `No students match "${search}".` : 'No students enrolled yet.'}</Empty>
         )}
         {students.data && students.data.length > 0 && (
-          <div style={{ overflowX: 'auto', opacity: students.loading ? 0.6 : 1 }}>
+          <div className="table-wrap" style={{ opacity: students.loading ? 0.6 : 1 }}>
             <table>
               <thead>
                 <tr>
@@ -43,7 +43,7 @@ export default function StudentsPage() {
               <tbody>
                 {students.data.map(s => (
                   <tr key={s.id}>
-                    <td><Link to={`/students/${s.id}`}>{s.name}</Link><div className="muted">{s.mobile}</div></td>
+                    <td><Link to={`/students/${s.id}`}>{s.name}</Link><div className="sub">{s.mobile}</div></td>
                     <td>{s.programName}</td>
                     <td>{s.branchName}</td>
                     <td className="num">{taka(s.totalPayable)}</td>

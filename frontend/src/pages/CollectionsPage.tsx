@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/endpoints'
 import { useBranch } from '../BranchContext'
-import { Empty, ErrorBanner, Loading } from '../components/feedback'
+import { Empty, ErrorBanner, Loading, PageHead } from '../components/feedback'
 import { dhakaDateTime, plainDate, taka, todayDhaka } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
@@ -19,13 +19,13 @@ export default function CollectionsPage() {
 
   return (
     <>
-      <h1>Daily collection</h1>
+      <PageHead title="Daily collection" subtitle="Check the cash drawer against the day's receipts." />
       <section className="card">
-        <div className="row">
+        <div className="row row-bottom">
           <label className="field"><span>Date <span className="hint">Bangladesh time</span></span>
             <input type="date" value={date} max={todayDhaka()} onChange={e => setDate(e.target.value)} /></label>
-          <div className="field"><span>Branch</span><div style={{ padding: '.5rem 0' }}>{selected?.name ?? '—'}</div></div>
-          <button className="btn" style={{ alignSelf: 'flex-end' }} onClick={report.reload} disabled={report.loading}>Refresh</button>
+          <div className="field"><span>Branch</span><div className="static">{selected?.name ?? '—'}</div></div>
+          <button className="btn" onClick={report.reload} disabled={report.loading}>Refresh</button>
         </div>
       </section>
 
@@ -35,17 +35,17 @@ export default function CollectionsPage() {
 
       {d && (
         <>
-          <p className="muted">{d.branchName} · {plainDate(d.date)}</p>
+          <p className="muted" style={{ margin: '0 0 .75rem' }}>{d.branchName} · {plainDate(d.date)}</p>
           <div className="stats">
             <div className="stat"><b>{taka(d.paymentsTotal)}</b><span>Collected ({d.paymentCount} payments)</span></div>
             <div className="stat"><b>{taka(d.reversalsTotal)}</b><span>Reversed today ({d.reversalCount})</span></div>
-            <div className="stat"><b>{taka(d.netCollection)}</b><span>Cash to match (net)</span></div>
+            <div className="stat good"><b>{taka(d.netCollection)}</b><span>Net cash to match</span></div>
           </div>
 
           <section className="card">
             <h2>Payments received</h2>
             {d.payments.length === 0 ? <Empty>No payments received on this day.</Empty> : (
-              <div style={{ overflowX: 'auto' }}>
+              <div className="table-wrap">
                 <table>
                   <thead><tr><th>Receipt</th><th>Student</th><th>Received</th><th className="num">Amount</th></tr></thead>
                   <tbody>
@@ -65,9 +65,9 @@ export default function CollectionsPage() {
 
           <section className="card">
             <h2>Reversals made on this day</h2>
-            <p className="muted" style={{ marginTop: 0 }}>Counted on the day they were reversed, even if the payment was received earlier.</p>
+            <p className="muted" style={{ marginTop: '-.5rem' }}>Counted on the day they were reversed, even if the payment was received earlier.</p>
             {d.reversals.length === 0 ? <Empty>No reversals on this day.</Empty> : (
-              <div style={{ overflowX: 'auto' }}>
+              <div className="table-wrap">
                 <table>
                   <thead><tr><th>Receipt</th><th>Student</th><th>Reason</th><th>Reversed</th><th className="num">Amount</th></tr></thead>
                   <tbody>

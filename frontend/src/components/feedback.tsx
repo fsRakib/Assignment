@@ -10,7 +10,7 @@ export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: (
 }
 
 export function SuccessBanner({ children }: { children: ReactNode }) {
-  return <div className="banner banner-ok" role="status">{children}</div>
+  return <div className="banner banner-ok" role="status"><span>{children}</span></div>
 }
 
 export function Loading({ label = 'Loading…' }: { label?: string }) {
@@ -19,4 +19,13 @@ export function Loading({ label = 'Loading…' }: { label?: string }) {
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="empty">{children}</p>
+}
+
+export function PageHead({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
+  return (
+    <div className="page-head">
+      <h1>{title}</h1>
+      {subtitle && <p>{subtitle}</p>}
+    </div>
+  )
 }

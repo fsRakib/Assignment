@@ -3,7 +3,7 @@ import { api } from '../api/endpoints'
 import { errorMessage } from '../api/client'
 import type { Course, Program } from '../api/types'
 import { useBranch } from '../BranchContext'
-import { Empty, ErrorBanner, Loading, SuccessBanner } from '../components/feedback'
+import { Empty, ErrorBanner, Loading, PageHead, SuccessBanner } from '../components/feedback'
 import { parseWholeTaka, taka } from '../lib/format'
 import { useAsync, type AsyncState } from '../lib/useAsync'
 
@@ -11,7 +11,7 @@ export default function SetupPage() {
   const programs = useAsync(() => api.programs.list(), [])
   return (
     <>
-      <h1>Setup</h1>
+      <PageHead title="Setup" subtitle="Branches, programs and course fees." />
       <BranchesCard />
       <NewProgramCard onCreated={programs.reload} />
       <ProgramsCard state={programs} />
@@ -47,19 +47,19 @@ function BranchesCard() {
       <h2>Branches</h2>
       {error && <ErrorBanner message={error} />}
       {done && <SuccessBanner>{done}</SuccessBanner>}
-      <form onSubmit={submit} className="row">
+      <form onSubmit={submit} className="row row-bottom">
         <label className="field" style={{ flex: 1, minWidth: 220 }}>
           <span>New branch name</span>
           <input value={name} onChange={e => setName(e.target.value)} maxLength={120} placeholder="e.g. Dhaka Main" />
         </label>
-        <button className="btn btn-primary" disabled={busy || !name.trim()} style={{ alignSelf: 'flex-end' }}>
+        <button className="btn btn-primary" disabled={busy || !name.trim()}>
           {busy ? 'Creating…' : 'Create branch'}
         </button>
       </form>
       {branches.length === 0 ? (
         <Empty>No branches yet. Create the first one above.</Empty>
       ) : (
-        <table style={{ marginTop: '1rem' }}>
+        <table style={{ marginTop: '1.25rem' }}>
           <thead><tr><th>Branch</th><th>Receipt prefix</th></tr></thead>
           <tbody>
             {branches.map(b => (
@@ -114,7 +114,7 @@ function NewProgramCard({ onCreated }: { onCreated: () => void }) {
       {error && <ErrorBanner message={error} />}
       {done && <SuccessBanner>{done}</SuccessBanner>}
       <form onSubmit={submit}>
-        <label className="field" style={{ maxWidth: 420, marginBottom: '1rem' }}>
+        <label className="field" style={{ maxWidth: 460, marginBottom: '1.25rem' }}>
           <span>Program name</span>
           <input value={name} onChange={e => setName(e.target.value)} maxLength={160} placeholder="e.g. Web Development - Spring 2027 Batch" />
         </label>
@@ -157,10 +157,10 @@ function ProgramsCard({ state: programs }: { state: AsyncState<Program[]> }) {
 
 function ProgramBlock({ program }: { program: Program }) {
   return (
-    <div style={{ marginBottom: '1.1rem' }}>
-      <strong>{program.name}</strong>
+    <div style={{ marginBottom: '1.5rem' }}>
+      <h2 style={{ marginBottom: '.25rem' }}>{program.name}</h2>
       <table>
-        <thead><tr><th>Course</th><th className="num">Current fee</th><th style={{ width: 280 }}>Change fee</th></tr></thead>
+        <thead><tr><th>Course</th><th className="num">Current fee</th><th style={{ width: 300 }}>Change fee</th></tr></thead>
         <tbody>{program.courses.map(c => <CourseFeeRow key={c.id} course={c} />)}</tbody>
       </table>
     </div>

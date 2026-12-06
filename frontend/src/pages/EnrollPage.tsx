@@ -5,7 +5,7 @@ import { errorMessage } from '../api/client'
 import type { StudentAccount } from '../api/types'
 import { useBranch } from '../BranchContext'
 import AccountSummary from '../components/AccountSummary'
-import { ErrorBanner, Loading, SuccessBanner } from '../components/feedback'
+import { ErrorBanner, Loading, PageHead, SuccessBanner } from '../components/feedback'
 import { discountFor, parsePercentHundredths } from '../lib/discount'
 import { taka } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
@@ -69,7 +69,7 @@ export default function EnrollPage() {
 
   return (
     <>
-      <h1>Enroll a student</h1>
+      <PageHead title="Enroll a student" subtitle={selected ? `Enrolling at ${selected.name}` : undefined} />
 
       {enrolled && (
         <section className="card">
@@ -108,9 +108,9 @@ export default function EnrollPage() {
             {program ? (
               <div className="grid">
                 {program.courses.map(c => (
-                  <label key={c.id} className="row" style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '.5rem .75rem' }}>
+                  <label key={c.id} className={courseIds.includes(c.id) ? 'choice on' : 'choice'}>
                     <input type="checkbox" checked={courseIds.includes(c.id)} onChange={() => toggle(c.id)} />
-                    <span style={{ flex: 1 }}>{c.name}</span><strong>{taka(c.fee)}</strong>
+                    <span className="name">{c.name}</span><strong>{taka(c.fee)}</strong>
                   </label>
                 ))}
               </div>
@@ -118,10 +118,10 @@ export default function EnrollPage() {
           </div>
 
           {courseIds.length > 0 && percent !== null && (
-            <div className="stats">
+            <div className="stats inline">
               <div className="stat"><b>{taka(totalFee)}</b><span>Total fee</span></div>
               <div className="stat"><b>{taka(previewDiscount)}</b><span>Discount</span></div>
-              <div className="stat"><b>{taka(totalFee - previewDiscount)}</b><span>Payable (preview)</span></div>
+              <div className="stat good"><b>{taka(totalFee - previewDiscount)}</b><span>Payable (preview)</span></div>
             </div>
           )}
 
