@@ -16,7 +16,7 @@ public class DemoDataSeeder(
     LedgerDbContext db, EnrollmentService enrollment, PaymentService payments, TimeProvider clock, ILogger<DemoDataSeeder> logger)
 {
     private const long SeedLockKey = 727_274_002;
-    private readonly DateOnly _today = DateOnly.FromDateTime((clock.GetUtcNow() + Dhaka.Offset).DateTime);
+    private readonly DateOnly _today = DateOnly.FromDateTime((clock.GetUtcNow() + DhakaTime.Offset).DateTime);
 
     public static async Task SeedIfEmptyAsync(IServiceProvider services, CancellationToken ct = default)
     {

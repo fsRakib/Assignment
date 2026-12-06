@@ -1,8 +1,8 @@
 namespace Ledger.Api.Features.Reports;
 
-public static class CollectionEndpoints
+public static class ReportEndpoints
 {
-    public static void MapCollectionEndpoints(this IEndpointRouteBuilder app)
+    public static void MapReportEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/branches/{branchId:guid}/collections", async (Guid branchId, string? date, ReportService reports, CancellationToken ct) =>
             Results.Ok(await reports.DailyCollectionAsync(branchId, date, ct)));

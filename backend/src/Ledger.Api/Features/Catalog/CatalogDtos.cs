@@ -1,4 +1,4 @@
-namespace Ledger.Api.Features.Setup;
+namespace Ledger.Api.Features.Catalog;
 
 public record CreateBranchRequest(string? Name);
 public record BranchResponse(Guid Id, string Name, int Code);
