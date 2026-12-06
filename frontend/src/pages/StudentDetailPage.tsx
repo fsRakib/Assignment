@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/endpoints'
 import { errorMessage } from '../api/client'
 import type { Payment, Receipt, StudentAccount } from '../api/types'
-import { useBranch } from '../BranchContext'
+import { useBranch } from '../branch/branchContext'
 import AccountSummary from '../components/AccountSummary'
 import { ErrorBanner, Loading, SuccessBanner } from '../components/StatusMessages'
 import { PageHead } from '../components/PageHead'
@@ -155,7 +155,7 @@ function PaymentHistory({ account, reversedNotice, onReversed }: {
         <p className="empty">No payments yet.</p>
       ) : (
         <div className="table-wrap">
-          <table>
+          <table className="stack">
             <thead>
               <tr><th>Receipt</th><th className="num">Amount</th><th>Received</th><th>Branch</th><th>Status</th><th /></tr>
             </thead>
@@ -163,10 +163,10 @@ function PaymentHistory({ account, reversedNotice, onReversed }: {
               {account.payments.map(p => (
                 <tr key={p.id} className={p.reversal ? 'reversed' : undefined}>
                   <td>{p.receiptNumber}</td>
-                  <td className="num"><span className="amount">{taka(p.amount)}</span></td>
-                  <td>{dhakaDateTime(p.receivedAt)}</td>
-                  <td>{p.branchName}</td>
-                  <td>
+                  <td data-label="Amount" className="num"><span className="amount">{taka(p.amount)}</span></td>
+                  <td data-label="Received">{dhakaDateTime(p.receivedAt)}</td>
+                  <td data-label="Branch">{p.branchName}</td>
+                  <td data-label="Status">
                     {p.reversal ? (
                       <>
                         <span className="badge badge-rev">Reversed</span>
