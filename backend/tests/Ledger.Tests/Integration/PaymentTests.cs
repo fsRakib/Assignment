@@ -62,6 +62,25 @@ public class PaymentTests(ApiFixture fx)
     }
 
     [Fact]
+    public async Task One_idempotency_key_cannot_take_payments_for_two_students_even_when_they_race()
+    {
+        var branch = await api.CreateBranch();
+        var program = await api.CreateProgram(1000);
+        var a = await api.Enroll(branch.Id, program);
+        var b = await api.Enroll(branch.Id, program);
+        var key = Guid.NewGuid().ToString();
+
+        var results = await Task.WhenAll(api.Pay(a.Id, branch.Id, 100, key: key), api.Pay(b.Id, branch.Id, 100, key: key));
+
+        Assert.Single(results, r => r.StatusCode == HttpStatusCode.Created);
+        var loser = Assert.Single(results, r => r.StatusCode == HttpStatusCode.Conflict);
+        Assert.Equal("idempotency_key_reused", await ApiTestHelper.Code(loser));
+        // The failed attempt must not have used up a receipt number.
+        var next = await api.PayOk(a.Id, branch.Id, 1);
+        Assert.EndsWith("0000002", next.ReceiptNumber);
+    }
+
+    [Fact]
     public async Task Paying_a_student_with_nothing_due_is_refused_with_its_own_code()
     {
         var branch = await api.CreateBranch();
