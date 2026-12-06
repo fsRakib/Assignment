@@ -8,19 +8,26 @@ branch receipts, reversals, and daily collection reports.
 - Design decisions and trade-offs: [DECISIONS.md](DECISIONS.md). AI usage: [AI_USAGE.md](AI_USAGE.md).
 - Branching and release flow (`dev` -> `stage` -> `uat` -> `main`/production): [BRANCHING.md](BRANCHING.md).
 
-## Prerequisites
+## Quick start (one command)
 
-| Tool | Version |
-|---|---|
-| .NET SDK | 8.0 or newer |
-| Node.js | 20 or newer |
-| Docker (Desktop) | any recent version, for PostgreSQL and Redis |
+Needs only Docker.
 
-## Run it
+```bash
+docker compose up --build
+```
+
+Then open **http://localhost:5173** (UI). The API is on http://localhost:8080 (Swagger at `/swagger`).
+PostgreSQL, Redis, the API and the UI all start together; the schema and demo data are created automatically.
+If port 8080 is busy on your machine, use another one: `API_PORT=8090 docker compose up --build`
+(then the API is on 8090 and the UI still on 5173). Stop with `Ctrl+C`; `docker compose down -v` also wipes the data.
+
+## Run from source (for development)
+
+Needs .NET SDK 8+, Node 20+ and Docker (for PostgreSQL and Redis).
 
 ```bash
 # 1. PostgreSQL (port 5433) and Redis (port 6379)
-docker compose up -d
+docker compose up -d postgres redis
 
 # 2. Backend  ->  http://localhost:8080   (Swagger UI at /swagger)
 cd backend
