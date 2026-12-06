@@ -1,21 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api } from './api/endpoints'
-import { errorMessage } from './api/client'
-import type { Branch } from './api/types'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { api } from '../api/endpoints'
+import { errorMessage } from '../api/client'
+import type { Branch } from '../api/types'
+import { BranchContext } from './branchContext'
 
 const STORAGE_KEY = 'ledger.branchId'
-
-interface BranchState {
-  branches: Branch[]
-  /** The cashier's branch. Payments and enrollments are recorded against it. */
-  selected: Branch | undefined
-  select: (id: string) => void
-  reload: () => Promise<void>
-  loading: boolean
-  error: string | null
-}
-
-const Ctx = createContext<BranchState | null>(null)
 
 export function BranchProvider({ children }: { children: ReactNode }) {
   const [branches, setBranches] = useState<Branch[]>([])
@@ -34,7 +23,14 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  useEffect(() => { void reload() }, [reload])
+  useEffect(() => {
+    let cancelled = false
+    api.branches.list()
+      .then(list => { if (!cancelled) { setBranches(list); setError(null) } })
+      .catch(e => { if (!cancelled) setError(errorMessage(e)) })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [])
 
   const select = useCallback((id: string) => {
     setSelectedId(id)
@@ -50,11 +46,5 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     () => ({ branches, selected, select, reload, loading, error }),
     [branches, selected, select, reload, loading, error],
   )
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
-}
-
-export function useBranch(): BranchState {
-  const ctx = useContext(Ctx)
-  if (!ctx) throw new Error('useBranch must be used inside <BranchProvider>')
-  return ctx
+  return <BranchContext.Provider value={value}>{children}</BranchContext.Provider>
 }
