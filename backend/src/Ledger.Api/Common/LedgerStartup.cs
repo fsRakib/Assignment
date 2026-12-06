@@ -1,7 +1,7 @@
 using Ledger.Api.Data;
 using Ledger.Api.Features.Payments;
 using Ledger.Api.Features.Reports;
-using Ledger.Api.Features.Setup;
+using Ledger.Api.Features.Catalog;
 using Ledger.Api.Features.Students;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +10,7 @@ using StackExchange.Redis;
 namespace Ledger.Api.Common;
 
 /// <summary>Composition root, kept out of Program.cs so startup reads as three lines.</summary>
-public static class LedgerHosting
+public static class LedgerStartup
 {
     public static WebApplicationBuilder AddLedger(this WebApplicationBuilder builder)
     {
@@ -71,10 +71,10 @@ public static class LedgerHosting
         app.UseSwaggerUI();
         app.UseCors();
 
-        app.MapSetupEndpoints();
+        app.MapCatalogEndpoints();
         app.MapStudentEndpoints();
         app.MapPaymentEndpoints();
-        app.MapCollectionEndpoints();
+        app.MapReportEndpoints();
         app.MapHealthEndpoints();
         return app;
     }

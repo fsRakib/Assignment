@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useBranch } from '../BranchContext'
-import { ErrorBanner } from './feedback'
+import { ErrorBanner } from './StatusMessages'
 
 const links = [
   { to: '/students', label: 'Students' },

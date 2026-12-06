@@ -1,13 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
-using Ledger.Api.Features.Setup;
+using Ledger.Api.Features.Catalog;
 
 namespace Ledger.Tests.Integration;
 
 [Collection(ApiCollection.Name)]
 public class EnrollmentTests(ApiFixture fx)
 {
-    private readonly TestApi api = new(fx.CreateClient());
+    private readonly ApiTestHelper api = new(fx.CreateClient());
 
     [Fact]
     public async Task Enrollment_computes_fee_discount_and_payable()
@@ -70,7 +70,7 @@ public class EnrollmentTests(ApiFixture fx)
             System.Text.Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
-        Assert.Contains("Discount", await TestApi.Detail(res));
+        Assert.Contains("Discount", await ApiTestHelper.Detail(res));
     }
 
     [Fact]

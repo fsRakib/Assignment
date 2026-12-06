@@ -44,7 +44,7 @@ public class ReportService(LedgerDbContext db)
             ?? throw ApiException.NotFound("Branch not found.", ErrorCodes.BranchNotFound);
 
         // The Bangladesh day, expressed as a UTC range - independent of the server's timezone.
-        var (start, end) = Dhaka.DayRange(day);
+        var (start, end) = DhakaTime.DayRange(day);
 
         // Payments count on the day they were received (even if reversed later: past reports never change).
         var payments = await db.Payments.AsNoTracking()
