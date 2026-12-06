@@ -4,7 +4,7 @@ public record EnrollStudentRequest(
     string? Name, string? Mobile, Guid? BranchId, Guid? ProgramId,
     List<Guid>? CourseIds, decimal? DiscountPercent);
 
-public record StudentCourseDto(Guid CourseId, string Name, long Fee);
+public record StudentCourseDto(Guid CourseId, string Name, long Fee, long Discount, long Payable);
 
 public record ReversalDto(Guid Id, string Reason, DateTimeOffset ReversedAt);
 

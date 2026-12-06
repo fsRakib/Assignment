@@ -30,4 +30,23 @@ public class FeeCalculatorTests
 
     // InlineData stores fractional literals as double (12.34 -> 12.3399...), so pass strings.
     private static decimal D(string s) => decimal.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+
+    [Theory]
+    [InlineData("12.5", 22000, 2750)]
+    [InlineData("10", 875, 88)]
+    [InlineData("33.33", 333, 111)]
+    [InlineData("0", 5000, 0)]
+    [InlineData("100", 3333, 3333)]
+    public void Course_discounts_always_add_up_to_the_total_discount(string percent, long fee1, long ignored)
+    {
+        var pct = D(percent);
+        long[][] feeSets = [[fee1], [fee1, 1, 1], [fee1, 7001, 333], [1, 1, 1, 1, 1], [999, 999, 999]];
+        foreach (var fees in feeSets)
+        {
+            var total = FeeCalculator.Discount(fees.Sum(), pct);
+            var parts = FeeCalculator.AllocateDiscount(fees, pct, total);
+            Assert.Equal(total, parts.Sum());
+            Assert.All(parts.Zip(fees), p => Assert.InRange(p.First, 0, p.Second));
+        }
+    }
 }

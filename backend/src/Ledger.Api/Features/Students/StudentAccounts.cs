@@ -1,5 +1,6 @@
 using Ledger.Api.Common;
 using Ledger.Api.Data;
+using Ledger.Api.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ledger.Api.Features.Students;
@@ -26,11 +27,15 @@ public static class StudentAccounts
         // due = payable - sum of payments that have NOT been reversed.
         var paid = payments.Where(p => p.Reversal is null).Sum(p => p.Amount);
 
+        // Course-wise discount is a display breakdown of the student's total discount.
+        var courses = s.Courses.OrderBy(c => c.CourseName).ToList();
+        var discounts = FeeCalculator.AllocateDiscount(courses.Select(c => c.Fee).ToList(), s.DiscountPercent, s.TotalDiscount);
+
         return new StudentAccountDto(
             s.Id, s.Name, s.Mobile, s.BranchId, s.Branch!.Name, s.ProgramId, s.Program!.Name,
             s.DiscountPercent, s.TotalFee, s.TotalDiscount, s.TotalPayable,
             paid, s.TotalPayable - paid, s.CreatedAt,
-            s.Courses.OrderBy(c => c.CourseName).Select(c => new StudentCourseDto(c.CourseId, c.CourseName, c.Fee)).ToList(),
+            courses.Select((c, i) => new StudentCourseDto(c.CourseId, c.CourseName, c.Fee, discounts[i], c.Fee - discounts[i])).ToList(),
             payments);
     }
 }
