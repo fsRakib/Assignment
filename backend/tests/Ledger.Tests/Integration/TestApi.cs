@@ -62,6 +62,10 @@ public class TestApi(HttpClient http)
         return (await r.Content.ReadFromJsonAsync<T>())!;
     }
 
+    /// <summary>The stable machine-readable error code of a problem response.</summary>
+    public static async Task<string> Code(HttpResponseMessage r) =>
+        (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("code").GetString()!;
+
     public static async Task<string> Detail(HttpResponseMessage r) =>
         (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("detail").GetString()!;
 }

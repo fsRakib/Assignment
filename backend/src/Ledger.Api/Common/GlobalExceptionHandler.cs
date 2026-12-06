@@ -6,35 +6,32 @@ using Npgsql;
 namespace Ledger.Api.Common;
 
 /// <summary>
-/// Turns every failure into an RFC 7807 problem response whose `detail` is a message a
-/// cashier can read. Nothing leaks stack traces; unknown errors become a generic 500.
+/// Turns every failure into an RFC 7807 problem response: `detail` is a message a cashier can read and
+/// `code` is a stable identifier for programs. No stack traces leak; unknown errors become a generic 500.
 /// </summary>
 public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext ctx, Exception ex, CancellationToken ct)
     {
-        var (status, detail) = Map(ex);
-        if (status >= 500) logger.LogError(ex, "Unhandled error on {Path}", ctx.Request.Path);
+        var (status, code, detail) = Map(ex);
+        if (status >= 500) logger.LogError(ex, "Unhandled error on {Method} {Path}", ctx.Request.Method, ctx.Request.Path);
 
         ctx.Response.StatusCode = status;
-        await ctx.Response.WriteAsJsonAsync(new ProblemDetails
-        {
-            Status = status,
-            Title = ReasonPhrase(status),
-            Detail = detail,
-        }, ct);
+        var problem = new ProblemDetails { Status = status, Title = ReasonPhrase(status), Detail = detail };
+        problem.Extensions["code"] = code;
+        await ctx.Response.WriteAsJsonAsync(problem, ct);
         return true;
     }
 
-    private static (int, string) Map(Exception ex) => ex switch
+    private static (int Status, string Code, string Detail) Map(Exception ex) => ex switch
     {
-        ApiException api => (api.Status, api.Message),
-        BadHttpRequestException => (400, "The request body is missing or not valid. Check the values and try again."),
+        ApiException api => (api.Status, api.Code, api.Message),
+        BadHttpRequestException => (400, ErrorCodes.InvalidBody, "The request body is missing or not valid. Check the values and try again."),
         DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
-            (409, "That record already exists."),
+            (409, ErrorCodes.Conflict, "That record already exists."),
         DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } } =>
-            (400, "A referenced record does not exist."),
-        _ => (500, "Something went wrong on the server. Please try again."),
+            (400, ErrorCodes.InvalidReference, "A referenced record does not exist."),
+        _ => (500, ErrorCodes.ServerError, "Something went wrong on the server. Please try again."),
     };
 
     private static string ReasonPhrase(int status) => status switch
