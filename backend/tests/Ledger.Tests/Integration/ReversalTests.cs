@@ -35,6 +35,7 @@ public class ReversalTests(ApiFixture fx)
         var again = await api.Reverse(p.Id);
 
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal("already_reversed", await TestApi.Code(again));
     }
 
     [Fact]
@@ -63,7 +64,9 @@ public class ReversalTests(ApiFixture fx)
     [Fact]
     public async Task Unknown_payment_returns_404()
     {
-        Assert.Equal(HttpStatusCode.NotFound, (await api.Reverse(Guid.NewGuid())).StatusCode);
+        var res = await api.Reverse(Guid.NewGuid());
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+        Assert.Equal("payment_not_found", await TestApi.Code(res));
     }
 
     [Fact]

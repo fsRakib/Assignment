@@ -12,7 +12,7 @@ namespace Ledger.Api.Features.Payments;
 /// (SELECT ... FOR UPDATE), so two cashiers - on one instance or many - cannot interleave
 /// payments/reversals for the same student. Lock order is always student, then branch.
 /// </summary>
-public class PaymentService(LedgerDbContext db, TimeProvider clock)
+public class PaymentService(LedgerDbContext db, TimeProvider clock, ILogger<PaymentService> logger)
 {
     // Allow a little client clock drift when the UI sends its own "now".
     private static readonly TimeSpan FutureTolerance = TimeSpan.FromSeconds(30);
@@ -31,7 +31,7 @@ public class PaymentService(LedgerDbContext db, TimeProvider clock)
             if (!Dhaka.TryParseTimestamp(req.ReceivedAt, out receivedAt))
                 v.Check(false, "Received time is not a valid date and time.");
             else if (receivedAt > now + FutureTolerance)
-                throw ApiException.Unprocessable("Received time cannot be in the future.");
+                throw ApiException.Unprocessable("Received time cannot be in the future.", ErrorCodes.FutureReceivedAt);
         }
         if (idempotencyKey is { Length: > 100 }) v.Check(false, "Idempotency-Key is too long.");
         v.ThrowIfInvalid();
@@ -43,7 +43,7 @@ public class PaymentService(LedgerDbContext db, TimeProvider clock)
 
         // 1. Serialize everything for this student.
         var payable = await LockStudentAsync(studentId, ct)
-            ?? throw ApiException.NotFound("Student not found.");
+            ?? throw ApiException.NotFound("Student not found.", ErrorCodes.StudentNotFound);
 
         // 2. Retried request (double click, network retry): return the original receipt.
         if (!string.IsNullOrEmpty(idempotencyKey))
@@ -52,7 +52,7 @@ public class PaymentService(LedgerDbContext db, TimeProvider clock)
             if (existing is not null)
             {
                 if (existing.StudentId != studentId)
-                    throw ApiException.Conflict("This request key was already used for a different payment.");
+                    throw ApiException.Conflict("This request key was already used for a different payment.", ErrorCodes.IdempotencyKeyReused);
                 return (await ToReceiptAsync(existing, payable, ct), false);
             }
         }
@@ -61,14 +61,14 @@ public class PaymentService(LedgerDbContext db, TimeProvider clock)
         var paid = await PaidAsync(studentId, ct);
         var due = payable - paid;
         if (amount > due)
-            throw ApiException.Unprocessable(due == 0
-                ? "This student has no due left. Nothing more can be collected."
-                : $"Amount ৳{amount:N0} is more than the due ৳{due:N0}. Enter {due:N0} or less.");
+            throw due == 0
+                ? ApiException.Unprocessable("This student has no due left. Nothing more can be collected.", ErrorCodes.NothingDue)
+                : ApiException.Unprocessable($"Amount ৳{amount:N0} is more than the due ৳{due:N0}. Enter {due:N0} or less.", ErrorCodes.DueExceeded);
 
         // 4. Take the next receipt number last, so the branch lock is held as briefly as possible.
         var (code, sequence) = await NextReceiptAsync(branchId, ct);
         if (sequence > MaxReceiptSequence)
-            throw ApiException.Unprocessable("This branch has used all its receipt numbers.");
+            throw ApiException.Unprocessable("This branch has used all its receipt numbers.", ErrorCodes.ReceiptNumbersExhausted);
 
         var payment = new Payment
         {
@@ -81,6 +81,9 @@ public class PaymentService(LedgerDbContext db, TimeProvider clock)
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);   // counter + payment commit together, or neither does
 
+        logger.LogInformation("Payment accepted: receipt {Receipt} amount {Amount} student {StudentId} branch {BranchId} receivedAt {ReceivedAt:o}",
+            payment.ReceiptNumber, amount, studentId, branchId, payment.ReceivedAt);
+
         return (await ToReceiptAsync(payment, payable, ct, paid + amount), true);
     }
 
@@ -91,15 +94,15 @@ public class PaymentService(LedgerDbContext db, TimeProvider clock)
         v.ThrowIfInvalid();
 
         var payment = await db.Payments.AsNoTracking().FirstOrDefaultAsync(p => p.Id == paymentId, ct)
-            ?? throw ApiException.NotFound("Payment not found.");
+            ?? throw ApiException.NotFound("Payment not found.", ErrorCodes.PaymentNotFound);
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var payable = await LockStudentAsync(payment.StudentId, ct)
-            ?? throw ApiException.NotFound("Student not found.");
+            ?? throw ApiException.NotFound("Student not found.", ErrorCodes.StudentNotFound);
 
         // Checked under the student lock; the unique index on PaymentId is the backstop.
         if (await db.PaymentReversals.AnyAsync(r => r.PaymentId == paymentId, ct))
-            throw ApiException.Conflict($"Receipt {payment.ReceiptNumber} has already been reversed.");
+            throw ApiException.Conflict($"Receipt {payment.ReceiptNumber} has already been reversed.", ErrorCodes.AlreadyReversed);
 
         var reversal = new PaymentReversal
         {
@@ -109,6 +112,9 @@ public class PaymentService(LedgerDbContext db, TimeProvider clock)
         db.PaymentReversals.Add(reversal);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+
+        logger.LogInformation("Payment reversed: receipt {Receipt} amount {Amount} student {StudentId} branch {BranchId} reason {Reason}",
+            payment.ReceiptNumber, payment.Amount, payment.StudentId, payment.BranchId, reason);
 
         var paid = await PaidAsync(payment.StudentId, ct);
         return new ReversalResultDto(reversal.Id, paymentId, payment.ReceiptNumber, payment.Amount,
@@ -133,7 +139,7 @@ public class PaymentService(LedgerDbContext db, TimeProvider clock)
             "UPDATE \"Branches\" SET \"LastReceiptSequence\" = \"LastReceiptSequence\" + 1 " +
             "WHERE \"Id\" = @id RETURNING \"Code\", \"LastReceiptSequence\"", branchId);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
-        if (!await reader.ReadAsync(ct)) throw ApiException.BadRequest("The selected branch does not exist.");
+        if (!await reader.ReadAsync(ct)) throw ApiException.BadRequest("The selected branch does not exist.", ErrorCodes.BranchNotFound);
         return (reader.GetInt32(0), reader.GetInt64(1));
     }
 
