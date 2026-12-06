@@ -2,7 +2,8 @@ const DHAKA = 'Asia/Dhaka'
 
 /** 1234567 -> "৳12,34,567" (South Asian digit grouping). */
 export function taka(n: number): string {
-  return `৳${n.toLocaleString('en-IN')}`
+  const text = `৳${Math.abs(n).toLocaleString('en-IN')}`
+  return n < 0 ? `−${text}` : text   // −৳200, not ৳-200
 }
 
 /** An ISO instant shown in Bangladesh time, whatever timezone this computer is set to. */

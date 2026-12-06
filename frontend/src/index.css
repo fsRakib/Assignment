@@ -142,6 +142,14 @@ tr.reversed .amount { text-decoration: line-through; }
 .modal h2 { font-size: 1.1rem; }
 .fatal { max-width: 440px; margin: 20vh auto; text-align: center; padding: 1rem; }
 
+/* ---- filter chips ---- */
+.chips { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
+.chip { font: inherit; font-size: .85rem; font-weight: 500; padding: .3rem .8rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+.chip:hover { color: var(--accent); border-color: var(--accent); }
+.chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.chips .summary { margin-left: auto; color: var(--muted); font-size: .85rem; }
+
 @media (max-width: 720px) {
   .content { padding: 1.25rem .85rem 3rem; }
   .card { padding: 1.1rem; }
@@ -149,4 +157,35 @@ tr.reversed .amount { text-decoration: line-through; }
   .nav { order: 3; flex-basis: 100%; overflow-x: auto; }
   .branch-picker { margin-left: auto; }
   .stat { border-right: none; border-bottom: 1px solid var(--line-soft); }
+
+  /* Tables become one card per row; each value shows its column name (data-label). */
+  .table-wrap { margin: 0; overflow-x: auto; }
+  table.stack thead { display: none; }
+  table.stack, table.stack tbody, table.stack tfoot, table.stack tr, table.stack td, table.stack th { display: block; width: 100%; }
+  table.stack tr { border: 1px solid var(--line); border-radius: 12px; padding: .6rem .9rem; margin-bottom: .7rem; background: var(--surface); }
+  table.stack tbody tr:hover { background: var(--surface); }
+  table.stack td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; text-align: right;
+    border: none; padding: .3rem 0; }
+  table.stack td::before { content: attr(data-label); color: var(--muted); font-size: .8rem; text-align: left; flex-shrink: 0; }
+  table.stack td:first-child { display: block; text-align: left; font-weight: 600; padding-bottom: .45rem; margin-bottom: .2rem;
+    border-bottom: 1px solid var(--line-soft); }
+  table.stack td:empty { display: none; }
+  table.stack tfoot tr { background: var(--accent-soft); border-color: var(--accent-soft); }
+  table.stack tfoot th { display: flex; justify-content: space-between; gap: 1rem; border: none; padding: .3rem 0; text-align: right; }
+  table.stack tfoot th::before { content: attr(data-label); color: var(--muted); font-size: .8rem; font-weight: 500; }
+  table.stack tfoot th:first-child { display: block; text-align: left; }
+  table.stack tfoot th:first-child::before { content: none; }
+  table:not(.stack) th, table:not(.stack) td { padding: .65rem .3rem; font-size: .85rem; }
+
+  /* Comfortable touch targets; 16px text stops iOS from zooming into fields. */
+  input, select, textarea { font-size: 16px; min-height: 44px; }
+  .btn { min-height: 44px; }
+  .btn-small { min-height: 38px; }
+  .tab { padding: .55rem .9rem; }
+  .branch-picker select { min-width: 0; width: 100%; }
+  .branch-picker > span { display: none; }
+  .topbar-inner { padding: .6rem .85rem; }
+  .row > .btn, form > .btn { flex: 1 1 auto; }
+  .modal { padding: 1.15rem; }
+  .chips .summary { margin-left: 0; flex-basis: 100%; }
 }
