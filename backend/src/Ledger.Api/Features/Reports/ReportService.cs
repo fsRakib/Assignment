@@ -18,20 +18,27 @@ public class ReportService(LedgerDbContext db)
             .Select(b => b.Name).FirstOrDefaultAsync(ct)
             ?? throw ApiException.NotFound("Branch not found.", ErrorCodes.BranchNotFound);
 
-        var students = await db.Students.AsNoTracking().Where(s => s.BranchId == branchId)
-            .Select(s => new
-            {
-                s.ProgramId, ProgramName = s.Program!.Name, s.TotalPayable,
-                Paid = s.Payments.Where(p => p.Reversal == null).Sum(p => (long?)p.Amount) ?? 0L,
-            })
+        // Two small grouped queries (one row per program each) instead of loading every student.
+        var enrolled = await db.Students.AsNoTracking().Where(s => s.BranchId == branchId)
+            .GroupBy(s => new { s.ProgramId, ProgramName = s.Program!.Name })
+            .Select(g => new { g.Key.ProgramId, g.Key.ProgramName, Students = g.Count(), Payable = g.Sum(s => s.TotalPayable) })
             .ToListAsync(ct);
 
-        var programs = students.GroupBy(s => (s.ProgramId, s.ProgramName))
-            .Select(g => new ProgramDueDto(g.Key.ProgramId, g.Key.ProgramName, g.Count(),
-                g.Sum(x => x.TotalPayable), g.Sum(x => x.Paid), g.Sum(x => x.TotalPayable - x.Paid)))
+        var paidByProgram = await db.Payments.AsNoTracking()
+            .Where(p => p.Student!.BranchId == branchId && p.Reversal == null)
+            .GroupBy(p => p.Student!.ProgramId)
+            .Select(g => new { ProgramId = g.Key, Paid = g.Sum(p => p.Amount) })
+            .ToDictionaryAsync(x => x.ProgramId, x => x.Paid, ct);
+
+        var programs = enrolled
+            .Select(e =>
+            {
+                var paid = paidByProgram.GetValueOrDefault(e.ProgramId);
+                return new ProgramDueDto(e.ProgramId, e.ProgramName, e.Students, e.Payable, paid, e.Payable - paid);
+            })
             .OrderBy(p => p.ProgramName).ToList();
 
-        return new BranchDueReportDto(branchId, branchName, students.Count, programs.Sum(p => p.TotalDue), programs);
+        return new BranchDueReportDto(branchId, branchName, programs.Sum(p => p.StudentCount), programs.Sum(p => p.TotalDue), programs);
     }
 
     public async Task<DailyCollectionDto> DailyCollectionAsync(Guid branchId, string? date, CancellationToken ct)
