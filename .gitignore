@@ -1,0 +1,23 @@
+# Assignment brief must not be published
+*.pdf
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+*.local
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Node
+node_modules/
+dist/
+
+# Misc
+.idea/
+.vscode/
+*.log
