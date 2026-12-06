@@ -17,7 +17,7 @@ public static class SetupEndpoints
         app.MapPatch("/courses/{courseId:guid}", UpdateCourseFee);
     }
 
-    private static async Task<IResult> CreateBranch(CreateBranchRequest req, LedgerDbContext db, CancellationToken ct)
+    private static async Task<IResult> CreateBranch(CreateBranchRequest req, LedgerDbContext db, IReadCache cache, CancellationToken ct)
     {
         var v = new Validator();
         var name = v.RequireText(req.Name, "Branch name", 120);
@@ -42,19 +42,17 @@ public static class SetupEndpoints
             throw ApiException.Conflict($"A branch named \"{name}\" already exists.");
         }
 
+        await cache.InvalidateAsync(CacheKeys.Branches);
         return Results.Created($"/branches/{branch.Id}", new BranchResponse(branch.Id, branch.Name, branch.Code));
     }
 
-    private static async Task<IResult> ListBranches(LedgerDbContext db, CancellationToken ct)
-    {
-        var branches = await db.Branches.AsNoTracking()
+    private static async Task<IResult> ListBranches(LedgerDbContext db, IReadCache cache, CancellationToken ct) =>
+        Results.Ok(await cache.GetOrCreateAsync(CacheKeys.Branches, () => db.Branches.AsNoTracking()
             .OrderBy(b => b.Name)
             .Select(b => new BranchResponse(b.Id, b.Name, b.Code))
-            .ToListAsync(ct);
-        return Results.Ok(branches);
-    }
+            .ToListAsync(ct), CacheKeys.Ttl));
 
-    private static async Task<IResult> CreateProgram(CreateProgramRequest req, LedgerDbContext db, CancellationToken ct)
+    private static async Task<IResult> CreateProgram(CreateProgramRequest req, LedgerDbContext db, IReadCache cache, CancellationToken ct)
     {
         var v = new Validator();
         var name = v.RequireText(req.Name, "Program name", 160);
@@ -80,18 +78,20 @@ public static class SetupEndpoints
         };
         db.Programs.Add(program);
         await db.SaveChangesAsync(ct);
+        await cache.InvalidateAsync(CacheKeys.Programs);
 
         return Results.Created($"/programs/{program.Id}", ToResponse(program));
     }
 
-    private static async Task<IResult> ListPrograms(LedgerDbContext db, CancellationToken ct)
-    {
-        var programs = await db.Programs.AsNoTracking().Include(p => p.Courses)
-            .OrderBy(p => p.Name).ToListAsync(ct);
-        return Results.Ok(programs.Select(ToResponse));
-    }
+    private static async Task<IResult> ListPrograms(LedgerDbContext db, IReadCache cache, CancellationToken ct) =>
+        Results.Ok(await cache.GetOrCreateAsync(CacheKeys.Programs, async () =>
+        {
+            var programs = await db.Programs.AsNoTracking().Include(p => p.Courses)
+                .OrderBy(p => p.Name).ToListAsync(ct);
+            return programs.Select(ToResponse).ToList();
+        }, CacheKeys.Ttl));
 
-    private static async Task<IResult> UpdateCourseFee(Guid courseId, UpdateCourseFeeRequest req, LedgerDbContext db, CancellationToken ct)
+    private static async Task<IResult> UpdateCourseFee(Guid courseId, UpdateCourseFeeRequest req, LedgerDbContext db, IReadCache cache, CancellationToken ct)
     {
         new Validator().Check(req.Fee is >= 0, "Fee must be a whole number of taka, 0 or more.").ThrowIfInvalid();
 
@@ -101,6 +101,7 @@ public static class SetupEndpoints
         // Only the course's current fee changes. Enrolled students hold their own snapshot.
         course.Fee = req.Fee!.Value;
         await db.SaveChangesAsync(ct);
+        await cache.InvalidateAsync(CacheKeys.Programs);
         return Results.Ok(new CourseResponse(course.Id, course.Name, course.Fee));
     }
 

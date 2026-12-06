@@ -5,6 +5,7 @@ using Ledger.Api.Features.Reports;
 using Ledger.Api.Features.Setup;
 using Ledger.Api.Features.Students;
 using Microsoft.EntityFrameworkCore;
+using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +16,16 @@ builder.Services.AddDbContext<LedgerDbContext>(o =>
 // Configuration comes from appsettings.json, then environment variables
 // (e.g. ConnectionStrings__Postgres, ConnectionStrings__Redis, Cors__Origins).
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
+{
+    var options = ConfigurationOptions.Parse(builder.Configuration.GetConnectionString("Redis") ?? "localhost:6379");
+    options.AbortOnConnectFail = false;   // start even if Redis is down; calls degrade to cache misses
+    options.ConnectTimeout = 2000;
+    options.SyncTimeout = 2000;
+    options.AsyncTimeout = 2000;
+    return ConnectionMultiplexer.Connect(options);
+});
+builder.Services.AddSingleton<IReadCache, RedisReadCache>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
