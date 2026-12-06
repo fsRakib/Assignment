@@ -4,9 +4,9 @@ using System.Net.Http.Json;
 namespace Ledger.Tests.Integration;
 
 [Collection(ApiCollection.Name)]
-public class CollectionTests(ApiFixture fx)
+public class DailyCollectionTests(ApiFixture fx)
 {
-    private readonly TestApi api = new(fx.CreateClient());
+    private readonly ApiTestHelper api = new(fx.CreateClient());
 
     [Fact]
     public async Task Payments_are_counted_on_their_Bangladesh_day()
@@ -17,7 +17,7 @@ public class CollectionTests(ApiFixture fx)
         // 23:59:59 Dhaka on the 1st vs 00:00:00 Dhaka on the 2nd (these are 18:00 UTC on the 1st / 2nd-minus-6h).
         await api.PayOk(s.Id, branch.Id, 100, "2026-12-01T23:59:59+06:00");
         await api.PayOk(s.Id, branch.Id, 200, "2026-12-02T00:00:00+06:00");
-        // The same wall-clock moment written in UTC: 2026-12-01T18:30Z is 00:30 on the 2nd in Dhaka.
+        // The same wall-clock moment written in UTC: 2026-12-01T18:30Z is 00:30 on the 2nd in DhakaTime.
         await api.PayOk(s.Id, branch.Id, 400, "2026-12-01T18:30:00Z");
 
         var first = await api.Collections(branch.Id, "2026-12-01");
@@ -101,7 +101,7 @@ public class CollectionTests(ApiFixture fx)
 [Collection(ApiCollection.Name)]
 public class DueReportTests(ApiFixture fx)
 {
-    private readonly TestApi api = new(fx.CreateClient());
+    private readonly ApiTestHelper api = new(fx.CreateClient());
 
     [Fact]
     public async Task Due_report_groups_by_program_and_ignores_reversed_payments()

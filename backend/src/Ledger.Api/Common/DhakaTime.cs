@@ -7,7 +7,7 @@ namespace Ledger.Api.Common;
 /// TimeZoneInfo id because Windows and Linux name the zone differently, and "day" must mean the
 /// same thing whatever timezone the server runs in.
 /// </summary>
-public static partial class Dhaka
+public static partial class DhakaTime
 {
     public static readonly TimeSpan Offset = TimeSpan.FromHours(6);
 

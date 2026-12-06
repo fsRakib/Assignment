@@ -2,13 +2,13 @@ using System.Net;
 using System.Net.Http.Json;
 using Ledger.Api.Features.Payments;
 using Ledger.Api.Features.Reports;
-using Ledger.Api.Features.Setup;
+using Ledger.Api.Features.Catalog;
 using Ledger.Api.Features.Students;
 
 namespace Ledger.Tests.Integration;
 
 /// <summary>Thin typed helper over the HTTP API used by every integration test.</summary>
-public class TestApi(HttpClient http)
+public class ApiTestHelper(HttpClient http)
 {
     public HttpClient Http { get; } = http;
     private static string Unique() => Guid.NewGuid().ToString("N")[..8];

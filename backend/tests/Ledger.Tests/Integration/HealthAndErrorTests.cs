@@ -32,8 +32,8 @@ public class HealthAndErrorTests(ApiFixture fx)
         var res = await http.PostAsync("/branches", new StringContent("{not json", System.Text.Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
-        Assert.Equal("invalid_body", await TestApi.Code(res));
-        Assert.DoesNotContain("Exception", await TestApi.Detail(await http.PostAsync("/branches",
+        Assert.Equal("invalid_body", await ApiTestHelper.Code(res));
+        Assert.DoesNotContain("Exception", await ApiTestHelper.Detail(await http.PostAsync("/branches",
             new StringContent("{not json", System.Text.Encoding.UTF8, "application/json"))));
     }
 
@@ -43,7 +43,7 @@ public class HealthAndErrorTests(ApiFixture fx)
         var res = await http.PostAsJsonAsync("/branches", new { name = "" });
 
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
-        Assert.Equal("validation_failed", await TestApi.Code(res));
+        Assert.Equal("validation_failed", await ApiTestHelper.Code(res));
     }
 
     [Fact]
@@ -55,6 +55,6 @@ public class HealthAndErrorTests(ApiFixture fx)
         var again = await http.PostAsJsonAsync("/branches", new { name });
 
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
-        Assert.Equal("duplicate_name", await TestApi.Code(again));
+        Assert.Equal("duplicate_name", await ApiTestHelper.Code(again));
     }
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/endpoints'
-import { Empty, ErrorBanner, Loading, PageHead } from '../components/feedback'
+import { Empty, ErrorBanner, Loading } from '../components/StatusMessages'
+import { PageHead } from '../components/PageHead'
 import { taka } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 

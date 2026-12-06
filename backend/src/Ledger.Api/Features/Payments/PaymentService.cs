@@ -28,7 +28,7 @@ public class PaymentService(LedgerDbContext db, TimeProvider clock, ILogger<Paym
         DateTimeOffset receivedAt = now;
         if (!string.IsNullOrWhiteSpace(req.ReceivedAt))
         {
-            if (!Dhaka.TryParseTimestamp(req.ReceivedAt, out receivedAt))
+            if (!DhakaTime.TryParseTimestamp(req.ReceivedAt, out receivedAt))
                 v.Check(false, "Received time is not a valid date and time.");
             else if (receivedAt > now + FutureTolerance)
                 throw ApiException.Unprocessable("Received time cannot be in the future.", ErrorCodes.FutureReceivedAt);

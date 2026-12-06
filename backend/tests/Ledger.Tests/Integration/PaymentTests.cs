@@ -6,7 +6,7 @@ namespace Ledger.Tests.Integration;
 [Collection(ApiCollection.Name)]
 public class PaymentTests(ApiFixture fx)
 {
-    private readonly TestApi api = new(fx.CreateClient());
+    private readonly ApiTestHelper api = new(fx.CreateClient());
 
     [Fact]
     public async Task Payment_reduces_due_and_returns_a_branch_prefixed_10_digit_receipt()
@@ -58,7 +58,7 @@ public class PaymentTests(ApiFixture fx)
         var res = await api.Pay(s.Id, branch.Id, 100, receivedAt: "2026-12-11T00:00:00+06:00"); // clock is 2026-12-10
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, res.StatusCode);
-        Assert.Equal("future_received_at", await TestApi.Code(res));
+        Assert.Equal("future_received_at", await ApiTestHelper.Code(res));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class PaymentTests(ApiFixture fx)
         var res = await api.Pay(s.Id, branch.Id, 1);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, res.StatusCode);
-        Assert.Equal("nothing_due", await TestApi.Code(res));
+        Assert.Equal("nothing_due", await ApiTestHelper.Code(res));
     }
 
     [Fact]
@@ -99,8 +99,8 @@ public class PaymentTests(ApiFixture fx)
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
-        var a = await TestApi.Ok<Ledger.Api.Features.Payments.ReceiptDto>(first, HttpStatusCode.Created);
-        var b = await TestApi.Ok<Ledger.Api.Features.Payments.ReceiptDto>(second, HttpStatusCode.OK);
+        var a = await ApiTestHelper.Ok<Ledger.Api.Features.Payments.ReceiptDto>(first, HttpStatusCode.Created);
+        var b = await ApiTestHelper.Ok<Ledger.Api.Features.Payments.ReceiptDto>(second, HttpStatusCode.OK);
         Assert.Equal(a.ReceiptNumber, b.ReceiptNumber);
         Assert.Single((await api.Account(s.Id)).Payments);
     }
