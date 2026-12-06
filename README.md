@@ -36,6 +36,17 @@ advisory lock, so several instances can start together). Then open the UI, go to
 create a branch and a program with courses, pick your branch in the top-right dropdown and
 **Enroll** a student.
 
+### Demo data (optional)
+
+```bash
+node scripts/seed-demo.mjs        # backend must be running; skips if branches already exist
+```
+
+Loads 4 branches (one empty), 4 programs (including a 7-course one and a free one), and ~40 students covering the
+interesting cases: fully paid, partially paid, unpaid, 100% scholarship, fractional discount (33.33%), a very long
+name, payments taken at another branch's counter, payments back-dated over several days, and older payments reversed
+today (so the daily report shows reversals on a different day than the original payment).
+
 ### Configuration (environment variables)
 
 | Variable | Default | Purpose |
