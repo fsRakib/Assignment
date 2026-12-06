@@ -37,10 +37,13 @@ services:
       ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=student_ledger;Username=ledger;Password=${POSTGRES_PASSWORD:-ledger}
       ConnectionStrings__Redis: redis:6379
     ports:
-      - "8080:8080"
+      - "${API_PORT:-8080}:8080"
 
   web:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:${API_PORT:-8080}
     container_name: ledger-web
     depends_on:
       - api
