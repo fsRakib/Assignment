@@ -28,7 +28,7 @@ public partial class EnrollmentService(LedgerDbContext db, TimeProvider clock)
         v.ThrowIfInvalid();
 
         if (!await db.Branches.AnyAsync(b => b.Id == req.BranchId, ct))
-            throw ApiException.BadRequest("The selected branch does not exist.");
+            throw ApiException.BadRequest("The selected branch does not exist.", ErrorCodes.BranchNotFound);
         if (!await db.Programs.AnyAsync(p => p.Id == req.ProgramId, ct))
             throw ApiException.BadRequest("The selected program does not exist.");
 
