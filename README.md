@@ -6,6 +6,7 @@ branch receipts, reversals, and daily collection reports.
 - **Backend:** C# / ASP.NET Core (targets .NET 8), EF Core, PostgreSQL, Redis. Runs on `http://localhost:8080`.
 - **Frontend:** React 19 + TypeScript (Vite).
 - Design decisions and trade-offs: [DECISIONS.md](DECISIONS.md). AI usage: [AI_USAGE.md](AI_USAGE.md).
+- Branching and release flow (`dev` -> `stage` -> `uat` -> `main`/production): [BRANCHING.md](BRANCHING.md).
 
 ## Prerequisites
 
