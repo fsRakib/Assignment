@@ -80,6 +80,15 @@ dotnet test
 - No Docker access? Point the tests at an empty database whose name contains `test`; the schema is reset on each run:
   `TEST_POSTGRES="Host=...;Database=ledger_test;Username=...;Password=..." dotnet test`
 
+Frontend (pure logic: discount math, money and Dhaka-time formatting, the API error client):
+
+```bash
+cd frontend
+npm test
+```
+
+CI (`.github/workflows/ci.yml`) runs both suites and the production build on `dev`, `stage`, `uat` and `main`.
+
 ## Load test (bonus)
 
 ```bash

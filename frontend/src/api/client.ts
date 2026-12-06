@@ -3,10 +3,13 @@ import { API_URL } from '../config'
 /** An error whose message is already written for the person using the app. */
 export class ApiError extends Error {
   readonly status: number
-  constructor(status: number, message: string) {
+  /** Stable identifier from the server (e.g. `due_exceeded`). Branch on this, never on the message. */
+  readonly code: string | undefined
+  constructor(status: number, message: string, code?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
   }
 }
 
@@ -47,13 +50,15 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
 
   if (!res.ok) {
     let detail: string | undefined
+    let code: string | undefined
     try {
       const problem = await res.json()
       detail = problem.detail ?? problem.title
+      code = problem.code
     } catch {
       /* body was not JSON; use the fallback */
     }
-    throw new ApiError(res.status, detail ?? fallbackMessage(res.status))
+    throw new ApiError(res.status, detail ?? fallbackMessage(res.status), code)
   }
   return (await res.json()) as T
 }
