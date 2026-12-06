@@ -15,7 +15,7 @@ export interface Payment {
   reversal: Reversal | null
 }
 
-export interface StudentCourse { courseId: string; name: string; fee: number }
+export interface StudentCourse { courseId: string; name: string; fee: number; discount: number; payable: number }
 
 export interface StudentAccount {
   id: string
