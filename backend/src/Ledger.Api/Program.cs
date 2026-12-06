@@ -1,5 +1,6 @@
 using Ledger.Api.Common;
 using Ledger.Api.Data;
+using Ledger.Api.Features.Payments;
 using Ledger.Api.Features.Setup;
 using Ledger.Api.Features.Students;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,8 @@ builder.Services.AddDbContext<LedgerDbContext>(o =>
 
 // Configuration comes from appsettings.json, then environment variables
 // (e.g. ConnectionStrings__Postgres, ConnectionStrings__Redis, Cors__Origins).
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<PaymentService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
 {
@@ -42,6 +45,7 @@ app.UseCors();
 
 app.MapSetupEndpoints();
 app.MapStudentEndpoints();
+app.MapPaymentEndpoints();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
