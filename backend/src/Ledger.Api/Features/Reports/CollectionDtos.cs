@@ -13,3 +13,8 @@ public record DailyCollectionDto(
     Guid BranchId, string BranchName, string Date,
     int PaymentCount, long PaymentsTotal, int ReversalCount, long ReversalsTotal, long NetCollection,
     List<CollectionPaymentDto> Payments, List<CollectionReversalDto> Reversals);
+
+public record ProgramDueDto(Guid ProgramId, string ProgramName, int StudentCount, long TotalPayable, long TotalPaid, long TotalDue);
+
+/// <summary>Outstanding due of every student enrolled at a branch, split by program.</summary>
+public record BranchDueReportDto(Guid BranchId, string BranchName, int StudentCount, long TotalDue, List<ProgramDueDto> Programs);

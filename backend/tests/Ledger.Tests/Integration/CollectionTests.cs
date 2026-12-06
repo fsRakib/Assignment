@@ -97,3 +97,38 @@ public class CollectionTests(ApiFixture fx)
         Assert.Equal(HttpStatusCode.NotFound, (await api.Http.GetAsync($"/branches/{Guid.NewGuid()}/collections?date=2026-12-01")).StatusCode);
     }
 }
+
+[Collection(ApiCollection.Name)]
+public class DueReportTests(ApiFixture fx)
+{
+    private readonly TestApi api = new(fx.CreateClient());
+
+    [Fact]
+    public async Task Due_report_groups_by_program_and_ignores_reversed_payments()
+    {
+        var branch = await api.CreateBranch();
+        var other = await api.CreateBranch();
+        var web = await api.CreateProgram(10_000);
+        var data = await api.CreateProgram(6_000);
+
+        var a = await api.Enroll(branch.Id, web);
+        var b = await api.Enroll(branch.Id, web, discount: 50);   // payable 5000
+        var c = await api.Enroll(branch.Id, data);
+        await api.Enroll(other.Id, web);                          // another branch: excluded
+
+        await api.PayOk(a.Id, branch.Id, 4_000);
+        var reversed = await api.PayOk(b.Id, branch.Id, 1_000);
+        await api.Reverse(reversed.Id);                           // does not reduce due
+        await api.PayOk(c.Id, other.Id, 6_000);                   // paid at another branch's counter, still c's account
+
+        var report = await api.Http.GetFromJsonAsync<Ledger.Api.Features.Reports.BranchDueReportDto>(
+            $"/branches/{branch.Id}/due-report");
+
+        Assert.Equal(3, report!.StudentCount);
+        var w = report.Programs.Single(p => p.ProgramId == web.Id);
+        Assert.Equal((2, 15_000L, 4_000L, 11_000L), (w.StudentCount, w.TotalPayable, w.TotalPaid, w.TotalDue));
+        var d = report.Programs.Single(p => p.ProgramId == data.Id);
+        Assert.Equal(0, d.TotalDue);
+        Assert.Equal(11_000, report.TotalDue);
+    }
+}
