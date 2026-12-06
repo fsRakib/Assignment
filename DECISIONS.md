@@ -90,6 +90,14 @@ deleted on every write). It is never used for payments, due, receipts or reports
 there would be a money bug. If Redis is down the cache degrades to misses and the API keeps working from PostgreSQL
 (verified by stopping Redis). Because the cache is shared, all instances see invalidations.
 
+## Demo data
+
+So a reviewer sees populated screens immediately, an empty database is filled with demo data on startup
+(`Seed:DemoData`, default on). It uses `EnrollmentService` and `PaymentService`, the exact code the API uses, rather than
+raw inserts, so receipt numbers, due and reversals are genuine. It is guarded by a Postgres advisory lock and an
+"any branches exist?" check, so concurrent instances or restarts never seed twice and it never touches a database that
+already has data. In production this would be off (`Seed__DemoData=false`) or removed.
+
 ## Production changes
 
 - **Authentication and identity.** There is no login (per the brief). Production needs cashier identities, stored on
