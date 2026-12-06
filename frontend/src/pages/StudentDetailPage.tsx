@@ -16,7 +16,15 @@ export default function StudentDetailPage() {
   const [reversed, setReversed] = useState<string | null>(null)
 
   if (account.loading && !account.data) return <Loading />
-  if (account.error && !account.data) return <ErrorBanner message={account.error} onRetry={account.reload} />
+  if (account.error && !account.data) {
+    return (
+      <>
+        <Link to="/students" className="back">← Students</Link>
+        <ErrorBanner message={account.error} onRetry={account.reload} />
+        <p className="muted">If this student was removed or the link is old, go back to the student list and search again.</p>
+      </>
+    )
+  }
   const s = account.data
   if (!s) return null
 
