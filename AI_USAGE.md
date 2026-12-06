@@ -23,7 +23,7 @@ making the git commits. The design decisions in DECISIONS.md were reviewed and a
 5. **A first-draft payment design to avoid:** using a Postgres `SEQUENCE` for receipts would leave gaps on rollback;
    this was ruled out in design (see DECISIONS.md) and replaced by a locked counter row.
 
-**What was verified by running it:** unit and integration tests (54 passing on .NET 8, including concurrent
+**What was verified by running it:** unit and integration tests (61 passing on .NET 8, including concurrent
 overpayment, receipt gap-free, double-reversal and Dhaka day-boundary cases), a manual API session with curl, the
 load test, and Redis being stopped mid-run.
 
