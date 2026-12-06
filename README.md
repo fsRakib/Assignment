@@ -6,7 +6,7 @@ branch receipts, reversals, and daily collection reports.
 - **Backend:** C# / ASP.NET Core (targets .NET 8), EF Core, PostgreSQL, Redis. Runs on `http://localhost:8080`.
 - **Frontend:** React 19 + TypeScript (Vite).
 - Design decisions and trade-offs: [DECISIONS.md](DECISIONS.md). AI usage: [AI_USAGE.md](AI_USAGE.md).
-- Branching and release flow (`dev` -> `stage` -> `uat` -> `main`/production): [BRANCHING.md](BRANCHING.md).
+- Branching and release flow (`dev` -> `stage` -> `uat` -> `main`/production): [docs/BRANCHING.md](docs/BRANCHING.md).
 
 ## Quick start (one command)
 
@@ -72,6 +72,21 @@ Example: `ConnectionStrings__Postgres="Host=db;Port=5432;Database=ledger;Usernam
 
 > If another program already listens on port 8080 (on some machines `localhost` resolves to IPv6
 > first), set `VITE_API_URL=http://127.0.0.1:8080` in `frontend/.env.local`.
+
+## Repository layout
+
+```
+backend/    ASP.NET Core API (src/Ledger.Api) and tests (tests/Ledger.Tests)
+frontend/   React + TypeScript UI
+loadtest/   Concurrency load test script
+docs/       Branching and release flow
+README.md  DECISIONS.md  AI_USAGE.md   <- start here
+```
+
+Backend code is organised by feature (`Features/Catalog`, `Students`, `Payments`, `Reports`), with shared code in
+`Common`, the database in `Data` and the entities and fee rules in `Domain`.
+
+New database migration: `cd backend && dotnet tool restore && dotnet ef migrations add <Name> --project src/Ledger.Api`.
 
 ## Tests
 
