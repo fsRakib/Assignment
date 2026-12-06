@@ -1,4 +1,11 @@
+using Ledger.Api.Data;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<LedgerDbContext>(o =>
+    o.UseNpgsql(builder.Configuration.GetConnectionString("Postgres")
+        ?? throw new InvalidOperationException("ConnectionStrings:Postgres is not configured.")));
 
 // Configuration comes from appsettings.json, then environment variables
 // (e.g. ConnectionStrings__Postgres, ConnectionStrings__Redis, Cors__Origins).
@@ -16,6 +23,11 @@ app.UseSwaggerUI();
 app.UseCors();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
+{
+    await DatabaseMigrator.MigrateAsync(app.Services);
+}
 
 app.Run();
 
