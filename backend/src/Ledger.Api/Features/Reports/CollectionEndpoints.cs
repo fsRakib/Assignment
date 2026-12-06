@@ -7,8 +7,37 @@ namespace Ledger.Api.Features.Reports;
 
 public static class CollectionEndpoints
 {
-    public static void MapCollectionEndpoints(this IEndpointRouteBuilder app) =>
+    public static void MapCollectionEndpoints(this IEndpointRouteBuilder app)
+    {
         app.MapGet("/branches/{branchId:guid}/collections", DailyCollection);
+        app.MapGet("/branches/{branchId:guid}/due-report", DueReport);
+    }
+
+    /// <summary>
+    /// Bonus. Students are attributed to the branch they enrolled at (not where they happened to pay),
+    /// due = payable - non-reversed payments, grouped by program. Programs with no students are omitted.
+    /// </summary>
+    private static async Task<IResult> DueReport(Guid branchId, LedgerDbContext db, CancellationToken ct)
+    {
+        var branchName = await db.Branches.AsNoTracking().Where(b => b.Id == branchId)
+            .Select(b => b.Name).FirstOrDefaultAsync(ct)
+            ?? throw ApiException.NotFound("Branch not found.");
+
+        var students = await db.Students.AsNoTracking().Where(s => s.BranchId == branchId)
+            .Select(s => new
+            {
+                s.ProgramId, ProgramName = s.Program!.Name, s.TotalPayable,
+                Paid = s.Payments.Where(p => p.Reversal == null).Sum(p => (long?)p.Amount) ?? 0L,
+            })
+            .ToListAsync(ct);
+
+        var programs = students.GroupBy(s => (s.ProgramId, s.ProgramName))
+            .Select(g => new ProgramDueDto(g.Key.ProgramId, g.Key.ProgramName, g.Count(),
+                g.Sum(x => x.TotalPayable), g.Sum(x => x.Paid), g.Sum(x => x.TotalPayable - x.Paid)))
+            .OrderBy(p => p.ProgramName).ToList();
+
+        return Results.Ok(new BranchDueReportDto(branchId, branchName, students.Count, programs.Sum(p => p.TotalDue), programs));
+    }
 
     private static async Task<IResult> DailyCollection(Guid branchId, string? date, LedgerDbContext db, CancellationToken ct)
     {
