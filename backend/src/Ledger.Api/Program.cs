@@ -1,6 +1,7 @@
 using Ledger.Api.Common;
 using Ledger.Api.Data;
 using Ledger.Api.Features.Setup;
+using Ledger.Api.Features.Students;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -40,6 +41,7 @@ app.UseSwaggerUI();
 app.UseCors();
 
 app.MapSetupEndpoints();
+app.MapStudentEndpoints();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
